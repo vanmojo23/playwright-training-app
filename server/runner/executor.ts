@@ -381,7 +381,13 @@ export async function executePlaywrightRun(
 
   try {
     await fs.mkdir(tmpDir, { recursive: true });
-    await fs.symlink(NODE_MODULES_DIR, path.join(tmpDir, 'node_modules'), 'dir');
+    // On Windows, creating a 'dir' symlink requires Developer Mode or admin rights (EPERM otherwise).
+    // A 'junction' links directories without special privileges and is ignored on other platforms.
+    await fs.symlink(
+      NODE_MODULES_DIR,
+      path.join(tmpDir, 'node_modules'),
+      process.platform === 'win32' ? 'junction' : 'dir'
+    );
 
     if (lesson.runnerMode === 'config') {
       await fs.writeFile(path.join(tmpDir, 'user.config.ts'), code, 'utf8');
